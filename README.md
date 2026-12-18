@@ -1,42 +1,54 @@
 # File Favorites
 
+English · [简体中文](https://github.com/streamsteel/File-Favorites/blob/main/README.zh-CN.md) · [Download](https://github.com/streamsteel/File-Favorites/releases/latest)
+
 [![Build](https://github.com/streamsteel/File-Favorites/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/streamsteel/File-Favorites/actions/workflows/build.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 
-把常用的文件、文件夹和应用放进一个本地收藏夹。平时让星标悬浮球停在屏幕边缘，移入鼠标就能从分组九宫格里打开收藏。需要改名、分组或搜索时，双击球体回到主窗口。
+File Favorites is a native file and app launcher for **Windows x64** and **Apple silicon Macs**. Hover over the star at the edge of your screen, then click a file, folder, or app to open it. Double-click the star to search or organize your favorites.
 
-支持 **Windows x64** 和 **macOS Apple 芯片**。界面使用 Go 和 MyGo 原生组件。应用无需账号，不上传路径，不在后台扫描磁盘。移除收藏只删除记录，源文件保持原样。
+Built with Go and MyGo, it stores paths locally in JSON. No account, uploads, or background disk scans. Removing a favorite leaves the original file untouched.
 
-## 下载安装
+[![Hover over the star, toggle the panel with a shortcut, and search for config.json](https://raw.githubusercontent.com/streamsteel/File-Favorites/main/docs/media/File-Favorites.webp)](https://github.com/streamsteel/File-Favorites/raw/refs/heads/main/docs/media/File-Favorites.mp4)
 
-正式版发布后可从 [Releases](https://github.com/streamsteel/File-Favorites/releases) 下载。要试用最新提交，登录 GitHub，打开 [Build](https://github.com/streamsteel/File-Favorites/actions/workflows/build.yml?query=branch%3Amain)，选择一次成功的运行，在 **Artifacts** 下载 `File-Favorites-提交哈希` 并解压。
+[▶ Watch the 24-second demo with sound](https://github.com/streamsteel/File-Favorites/raw/refs/heads/main/docs/media/File-Favorites.mp4) · MP4 · Simplified Chinese interface and captions
 
-| 平台 | 选择文件 | 安装方式 |
+## Download and install
+
+Open the [latest release](https://github.com/streamsteel/File-Favorites/releases/latest) and download the package for your platform under **Assets**.
+
+| Platform | Package | Installation |
 | --- | --- | --- |
-| Windows x64 | `file-favorites-setup-*-amd64.exe` | 运行安装向导 |
-| Windows x64 便携版 | `file-favorites-*-windows-amd64.zip` | 完整解压后运行 `File Favorites.exe` |
-| macOS Apple 芯片 | `file-favorites-*-arm64.dmg` | 打开磁盘映像，将应用拖入「应用程序」 |
+| Windows x64 | `file-favorites-setup-*-amd64.exe` | Run the installer. |
+| Windows x64, portable | `file-favorites-*-windows-amd64.zip` | Extract the entire archive and run `File Favorites.exe`. |
+| macOS, Apple silicon | `file-favorites-*-arm64.dmg` | Open the disk image and drag the app to Applications. |
 
-校验值见同一构建的 `SHA256SUMS`。macOS 包使用本地签名，尚未公证。Windows 包没有发行商签名。请核对下载来源和文件校验值。
+For the latest build from `main`, sign in to GitHub, open a successful [Build run](https://github.com/streamsteel/File-Favorites/actions/workflows/build.yml?query=branch%3Amain), and download `File-Favorites-<commit SHA>` under **Artifacts**. Extract it to find the packages listed above.
 
-## 第一次使用
+Check your download against `SHA256SUMS` from the same build. The macOS app uses an ad hoc signature and has not been notarized. The Windows packages have no publisher signature.
 
-1. 把文件或目录拖进主窗口。也可以点「添加」，从系统选择器选取或粘贴绝对路径。
-2. 在左下角新建分组，把卡片拖进分组。右键卡片可以改显示名、写备注或重新定位失效文件。
-3. 把悬浮球拖到屏幕边缘，松手后它会吸附并露出半球。悬停展开面板，单击打开文件。程序和脚本会先要求确认。
-4. 在「设置」里调整球体、主题、启动方式或快捷键。默认关窗后保留托盘，彻底退出请右键托盘图标选择「退出」。
+## Getting started
 
-| 操作 | Windows | macOS |
+The app's interface is in Simplified Chinese.
+
+1. Drag files or folders into the main window. You can also click **添加** (Add) to select an item or paste an absolute path.
+2. Click **新建分组** (New group) in the lower left, then drag cards into the group. Right-click a card to change its display name, add a note, or locate a file that has moved.
+3. Drag the star to a screen edge. By default, it docks halfway offscreen. Hover to show the panel and click a favorite to open it. Apps and scripts require confirmation.
+4. Open **设置** (Settings) to change the star's appearance, theme, startup behavior, or shortcut. By default, closing the main window keeps the app running. To quit, right-click the star in the Windows notification area or macOS menu bar and choose **退出** (Quit).
+
+| Action | Windows | macOS |
 | --- | --- | --- |
-| 展开或收起面板 | `Ctrl + Alt + F` | `⌘ + ⌥ + F` |
-| 唤回主窗口 | 双击悬浮球 | 双击悬浮球 |
-| 打开选中的收藏 | `Enter` | `Return` |
+| Show or hide the panel | `Ctrl + Alt + F` | `⌘ + ⌥ + F` |
+| Show the main window | Double-click the star | Double-click the star |
+| Open the selected favorite | `Enter` | `Return` |
 
-[使用指南](docs/USAGE.md) 介绍多屏停靠、独立翻页、失效修复和导入导出。收藏保存在 `favorites.json`，设置保存在同目录的 `settings.json`。便携版也使用当前用户的配置目录。导出文件含路径和备注，分享前请检查内容。
+The app stores `favorites.json` and `settings.json` in your user configuration directory, even with the portable version. Exported favorites include paths and notes, so review the file before sharing it.
 
-## 从源码运行
+The [user guide](https://github.com/streamsteel/File-Favorites/blob/main/docs/USAGE.md) (in Chinese) covers multiple displays, paging through groups, fixing broken paths, and importing and exporting favorites.
 
-需要 Go 1.27.3 或更高版本。仓库已通过 `go.mod` 固定 [MyGo v1.0.0-beta.14](https://github.com/egoist/mygo/tree/v1.0.0-beta.14)。首次构建会下载 Go 模块。
+## Run from source
+
+Use Go 1.27.3 or later. The project pins [MyGo v1.0.0-beta.14](https://github.com/egoist/mygo/tree/v1.0.0-beta.14) in `go.mod`. Go downloads dependencies on the first build.
 
 ```sh
 git clone https://github.com/streamsteel/File-Favorites.git
@@ -44,20 +56,21 @@ cd File-Favorites
 go run .
 ```
 
-开发时建议使用[隔离配置](docs/USAGE.md#使用隔离配置开发)。在 macOS 上运行完整检查和双平台打包命令前，确保 Xcode 命令行工具和 NSIS 的 `makensis` 可用。
+Use an [isolated configuration](https://github.com/streamsteel/File-Favorites/blob/main/docs/USAGE.md#使用隔离配置开发) for development. To run the full checks and build both platforms on macOS, install the Xcode Command Line Tools and make sure NSIS's `makensis` is on your `PATH`.
 
 ```sh
 bash scripts/check.sh
 bash scripts/package.sh
 ```
 
-安装包和校验文件生成在 `build/packages/`。在 Windows 上可直接运行 `go test ./...` 和 `go tool mygo build -platform windows/amd64`。更多构建步骤和手工验收项见[开发与发布记录](docs/EXECPLAN.md)。
+Packages and checksums go to `build/packages/`. On Windows, run `go test ./...` and `go tool mygo build -platform windows/amd64`. The [build and testing notes](https://github.com/streamsteel/File-Favorites/blob/main/docs/EXECPLAN.md) (in Chinese) include the manual test checklist.
 
-## 自动构建与发布
+## Automated builds and releases
 
-- 每次推送分支、向 `main` 提交 Pull Request 或手动触发 [Build 工作流](.github/workflows/build.yml)，都会运行 macOS 检查和 Windows 测试。macOS 构建任务生成两个平台的安装包、Windows 便携版、对应源码和 SHA-256 校验文件，构建产物保留 30 天。
-- 推送与 `mygo.json` 一致的 `vX.Y.Z` 标签时，两个平台的任务全部通过后才创建 GitHub Release。普通分支推送只生成构建产物。
+The [Build workflow](https://github.com/streamsteel/File-Favorites/blob/main/.github/workflows/build.yml) runs macOS checks and Windows tests on branch pushes, pull requests to `main`, and manual runs. The macOS job builds both installers, the portable Windows ZIP, a source archive, and SHA-256 checksums. GitHub retains the artifacts for 30 days.
 
-## 许可证
+Pushing a `vX.Y.Z` tag that matches the version in `mygo.json` publishes a GitHub Release after both jobs pass. Branch pushes only produce build artifacts.
 
-Copyright © 2026 streamsteel。File Favorites 使用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`）。第三方组件的版权和许可条款见 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。
+## License
+
+Copyright © 2026 streamsteel. File Favorites is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). See [third-party notices](THIRD_PARTY_NOTICES.txt) for component copyrights and licenses.
