@@ -1,0 +1,14 @@
+{
+  "name": "File Favorites",
+  "identifier": "app.filefavorites.desktop",
+  "version": "1.0.0",
+  "out": "build",
+  "i18n": {
+    "dir": "locales",
+    "source": "zh-Hans"
+  },
+  "resources": [
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.txt"
+  ]
+}

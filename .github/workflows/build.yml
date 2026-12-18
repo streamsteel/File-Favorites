@@ -1,0 +1,91 @@
+name: Build
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and package macOS arm64 and Windows x64
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - name: Verify modules, formatting, native UI, tests and race safety
+        run: bash scripts/check.sh
+      - name: Prepare NSIS on the hosted runner
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          command -v makensis >/dev/null || brew install makensis
+          echo "NSISDIR=$(brew --prefix makensis)/share/nsis" >> "$GITHUB_ENV"
+      - name: Build and verify installers and portable ZIP
+        run: |
+          bash scripts/package.sh
+          git diff --exit-code
+          git archive --format=zip --prefix=File-Favorites/ --output=build/packages/source.zip HEAD
+          (cd build/packages && shasum -a 256 source.zip >> SHA256SUMS)
+      - name: Save packages and SHA-256 checksums
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: File-Favorites-${{ github.sha }}
+          path: build/packages/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  windows:
+    name: Windows x64 tests
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - name: Test the native Windows build with isolated configuration
+        shell: pwsh
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          $env:FILE_FAVORITES_CONFIG = Join-Path $env:RUNNER_TEMP 'ff-tests/favorites.json'
+          go test -count=1 ./...
+
+  release:
+    name: Publish a version tag
+    needs: [build, windows]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: File-Favorites-${{ github.sha }}
+          path: packages
+      - name: Verify and publish this build
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "File Favorites $GITHUB_REF_NAME" --generate-notes \
+            ./*.dmg ./*.exe ./*.zip SHA256SUMS

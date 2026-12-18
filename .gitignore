@@ -1,0 +1,33 @@
+# Local builds, Go tests and installer resources
+/build/
+/.mygo/
+/File-Favorites
+/File-Favorites.exe
+/file-favorites
+/file-favorites.exe
+mygo_windows_*.syso
+*.test
+*.test.exe
+/coverage.out
+/coverage.html
+
+# Personal configuration and local verification
+/favorites.json
+/settings.json
+/*.broken-*.json
+/.ai/
+/.agents/
+/.claude/
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+
+# Editors and desktop metadata
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
