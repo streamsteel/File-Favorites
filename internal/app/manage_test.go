@@ -4,7 +4,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -13,7 +12,9 @@ import (
 	"github.com/streamsteel/File-Favorites/internal/model"
 	"github.com/streamsteel/File-Favorites/internal/platform"
 	"github.com/streamsteel/File-Favorites/internal/store"
+	"github.com/streamsteel/File-Favorites/internal/testutil"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -292,9 +293,7 @@ func TestConfigMenu(t *testing.T) {
 	f.export = filepath.Join(t.TempDir(), "导出.json")
 	s.click("配置管理")
 	s.click("导出配置")
-	if got := readConfig(t, f.export); !reflect.DeepEqual(got, c) {
-		t.Fatal("export lost data")
-	}
+	testutil.AssertCatalog(t, readConfig(t, f.export), c)
 	f.files = []string{testFile(t, t.TempDir(), "bad.json")}
 	s.click("配置管理")
 	s.click("导入配置")
@@ -302,9 +301,7 @@ func TestConfigMenu(t *testing.T) {
 		t.Fatal(s.Texts())
 	}
 	s.click("知道了")
-	if !reflect.DeepEqual(readConfig(t, s.a.path), c) {
-		t.Fatal("invalid import changed catalog")
-	}
+	testutil.AssertCatalog(t, readConfig(t, s.a.path), c)
 	other := model.Empty()
 	if _, err := other.Add([]model.File{{Path: c.Items[0].Path}, {Path: t.TempDir(), IsDir: true}}, ""); err != nil {
 		t.Fatal(err)
@@ -332,15 +329,11 @@ func TestConfigMenu(t *testing.T) {
 	s.click("替换…")
 	s.want("确认替换全部收藏？")
 	s.click("取消")
-	if !reflect.DeepEqual(merged, readConfig(t, s.a.path)) {
-		t.Fatal("early replacement")
-	}
+	testutil.AssertCatalog(t, readConfig(t, s.a.path), merged)
 	load()
 	s.click("替换…")
 	s.click("确认替换")
-	if !reflect.DeepEqual(other, readConfig(t, s.a.path)) {
-		t.Fatal("replacement failed")
-	}
+	testutil.AssertCatalog(t, readConfig(t, s.a.path), other)
 }
 
 // The minimum window height includes the system title bar on macOS.
@@ -358,13 +351,30 @@ func TestCompactLongGroup(t *testing.T) {
 	s.Type(name)
 	s.click("保存分组")
 	s.want(name, "还没有收藏")
-	if r := s.bounds("0 项"); r.W < 39 {
-		t.Errorf("count clipped: %v", r)
+	// DirectWrite and Core Text use different font metrics. Measure the same
+	// labels at their natural width before checking the constrained layout.
+	ref := ui.NewTester(func() {
+		ui.Current().SetThemes(lightTheme(), darkTheme())
+		ui.Row().Children(func() {
+			ui.Text("File Favorites").Style(style.FontSize(16), style.FontWeight(style.Semibold), style.SingleLine(true))
+			ui.Text("0 项").Style(caption, style.Padding(4, 10))
+		})
+	}, 800, 80)
+	defer ref.Close()
+	ref.Frame()
+	for _, label := range []string{"File Favorites", "0 项"} {
+		natural, ok := ref.Find(label)
+		if !ok || natural.W <= 0 {
+			t.Fatalf("cannot measure %q", label)
+		}
+		if r := s.bounds(label); r.W < natural.W {
+			t.Errorf("%q clipped: width %v, need %v", label, r.W, natural.W)
+		}
 	}
 	if r := s.bounds("添加"); r.X+r.W > 800 {
 		t.Errorf("toolbar clipped: %v", r)
 	}
-	if r := s.bounds("File Favorites"); r.W < 97 {
+	if r := s.bounds("File Favorites"); r.X < 0 || r.X+r.W > 208 {
 		t.Errorf("brand clipped: %v", r)
 	}
 }
@@ -397,9 +407,8 @@ func TestSortedDragAndBlankDrop(t *testing.T) {
 	s.click("排序方式")
 	s.click("名称")
 	s.drag(c.Items[0].Name, c.Items[2].Name)
-	if !s.HasText("请先切换") || !reflect.DeepEqual(readConfig(t, s.a.path), c) {
-		t.Fatal("a drag changed custom order while sorting by name")
-	}
+	s.want("请先切换到「自定义顺序」再拖动排序")
+	testutil.AssertCatalog(t, readConfig(t, s.a.path), c)
 	s.click("排序方式")
 	s.click("自定义顺序")
 	r := s.bounds("收藏区域")
@@ -434,7 +443,5 @@ func TestDesktopFailureAndExportCancel(t *testing.T) {
 		}
 		s.click("知道了")
 	}
-	if !reflect.DeepEqual(readConfig(t, s.a.path), c) {
-		t.Fatal("failed desktop operation modified favorites")
-	}
+	testutil.AssertCatalog(t, readConfig(t, s.a.path), c)
 }

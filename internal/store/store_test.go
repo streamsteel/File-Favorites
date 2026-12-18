@@ -9,8 +9,10 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/streamsteel/File-Favorites/internal/model"
+	"github.com/streamsteel/File-Favorites/internal/testutil"
 )
 
 func isolated(t *testing.T) string {
@@ -68,9 +70,10 @@ func TestRoundTrip(t *testing.T) {
 			t.Fatal(string(data))
 		}
 		got, b, err := Load(p)
-		if err != nil || b != "" || !reflect.DeepEqual(got, c) {
-			t.Fatalf("%+v %q %v, want %+v", got, b, err, c)
+		if err != nil || b != "" {
+			t.Fatalf("load backup %q: %v", b, err)
 		}
+		testutil.AssertCatalog(t, got, c)
 	}
 	previous := read(t, p)
 	bad := catalog(t)
@@ -86,6 +89,31 @@ func TestRoundTrip(t *testing.T) {
 	}
 	if _, _, err := Load(filepath.Dir(p)); err == nil {
 		t.Fatal("directory silently recovered")
+	}
+}
+
+func TestRoundTripTimeZones(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		offset int
+	}{{"local-zero", 0}, {"positive", 8 * 3600}, {"negative", -3*3600 - 1800}} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := isolated(t)
+			c := catalog(t)
+			when := time.Date(2026, 12, 18, 12, 30, 45, 123456789, time.FixedZone(tc.name, tc.offset))
+			c.Items[0].CreatedAt = when
+			if err := Save(p, c); err != nil {
+				t.Fatal(err)
+			}
+			got, backup, err := Load(p)
+			if err != nil || backup != "" {
+				t.Fatalf("load backup %q: %v", backup, err)
+			}
+			testutil.AssertCatalog(t, got, c)
+			if !got.Items[0].CreatedAt.Equal(when) {
+				t.Fatal("timestamp changed during round trip")
+			}
+		})
 	}
 }
 
@@ -156,9 +184,7 @@ func TestImportAndExport(t *testing.T) {
 				t.Fatal(err)
 			}
 			if tc.mode == Replace {
-				if !reflect.DeepEqual(got, remote) {
-					t.Fatalf("got %+v", got)
-				}
+				testutil.AssertCatalog(t, got, remote)
 			} else if len(got.Items) != 3 || len(got.Groups) != 2 || got.Items[0] != local.Items[0] || got.Items[1].GroupID == local.Groups[0].ID || got.Items[2].GroupID != local.Groups[0].ID {
 				t.Fatalf("bad merge: %+v", got)
 			}
